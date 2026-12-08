@@ -34,7 +34,8 @@ const STEPS = Array.from(
   (_, i) => i + SLIDER_MIN,
 );
 
-function IntensitySlider({
+// Exported so the onboarding tutorial can show the real slider in its preview.
+export function IntensitySlider({
   value, onChange, color,
 }: {
   value: number;

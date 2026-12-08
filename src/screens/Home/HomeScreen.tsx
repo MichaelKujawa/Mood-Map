@@ -19,8 +19,17 @@ const NAV_CARDS = [
 
 type NavId = typeof NAV_CARDS[number]['id'];
 
+/** Areas of this screen the onboarding tutorial can spotlight. */
+export type HomeTutorialTarget = 'graph' | NavId;
+
 interface Props {
   onNavigate: (screen: NavId) => void;
+  /**
+   * Optional — only passed by OnboardingScreen, which renders this screen
+   * (non-interactive) behind its overlay and needs refs to the graph and
+   * each nav card so it can measure and spotlight them.
+   */
+  registerTutorialTarget?: (id: HomeTutorialTarget, node: React.ComponentRef<typeof View> | null) => void;
 }
 
 function clamp(value: number, min: number, max: number): number {
@@ -143,7 +152,7 @@ const localStyles = StyleSheet.create({
 // here. Worth deciding deliberately whether other screens should follow
 // suit, rather than this one silently diverging.
 
-export default function HomeScreen({ onNavigate }: Props) {
+export default function HomeScreen({ onNavigate, registerTutorialTarget }: Props) {
   const { colors, spacing, fontSize, radius, isLandscape } = useTheme();
 
   const styles = createStyles(colors, spacing, radius, fontSize);
@@ -267,7 +276,13 @@ export default function HomeScreen({ onNavigate }: Props) {
       <View style={[styles.body, { flexDirection: isLandscape ? 'row' : 'column' }]}>
 
         {/* Graph half */}
-        <View style={styles.graphCard}>
+        {/* collapsable={false} keeps Android from flattening these views
+            away, which would make the tutorial's measureInWindow fail. */}
+        <View
+          style={styles.graphCard}
+          collapsable={false}
+          ref={registerTutorialTarget ? node => registerTutorialTarget('graph', node) : undefined}
+        >
           <View style={styles.graphRow} onLayout={onGraphRowLayout}>
             <View style={[styles.yAxis, { width: yAxisWidth - spacing.xs }]}>
               <Text style={[styles.axisLabel, { fontSize: graphLabelSize, lineHeight: graphLabelLineHeight }]} numberOfLines={1}>10</Text>
@@ -290,7 +305,12 @@ export default function HomeScreen({ onNavigate }: Props) {
         {/* Nav half — fixed 2×2 grid filling its half completely */}
         <View style={styles.navHalf} onLayout={onNavHalfLayout}>
           {NAV_CARDS.map(card => (
-            <View key={card.id} style={styles.navQuadrant}>
+            <View
+              key={card.id}
+              style={styles.navQuadrant}
+              collapsable={false}
+              ref={registerTutorialTarget ? node => registerTutorialTarget(card.id, node) : undefined}
+            >
               <TouchableOpacity
                 style={[
                   styles.navCard,
